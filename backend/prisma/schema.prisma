@@ -1,0 +1,66 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id               String    @id @default(uuid())
+  username         String    @unique
+  email            String    @unique
+  passwordHash     String
+  mfaEnabled       Boolean   @default(true)
+  otpCode          String?
+  otpExpiresAt     DateTime?
+  failedAttempts   Int       @default(0)
+  lockedUntil      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  trips            Trip[]
+  purchases        Purchase[]
+}
+
+model Trip {
+  id               String     @id @default(uuid())
+  userId           String
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination      String
+  durationDays     Int
+  budgetTier       String
+  currency         String     @default("USD")
+  travelers        Int        @default(1)
+  interests        String     // JSON-serialized array of strings
+  itinerary        String     // JSON-serialized ItineraryResponse
+  status           String     @default("Planned") // Planned, Booked
+  votes            Vote[]
+  purchases        Purchase[]
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model Vote {
+  id        String   @id @default(uuid())
+  tripId    String
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  voterName String
+  vote      String   // Approve, Reject
+  createdAt DateTime @default(now())
+}
+
+model Purchase {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tripId          String
+  trip            Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  description     String
+  category        String   // Flight, Hotel, Activity, Food, Other
+  amount          Float
+  currency        String   @default("USD")
+  confirmationNum String?  // Mock confirmation e.g. MOCK-CONF-xxxx
+  isManual        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+}
